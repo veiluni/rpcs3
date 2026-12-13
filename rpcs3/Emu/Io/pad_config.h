@@ -2,6 +2,7 @@
 
 #include "pad_types.h"
 #include "motion_processor.h"
+#include "motion_gestures.h"
 
 #include "Utilities/Config.h"
 
@@ -124,6 +125,25 @@ struct cfg_pad final : cfg::node
 	cfg::uint<0, 400> motion_sensitivity_g{ this, "Motion Sensitivity G", 100 };
 	cfg::uint<0, 100> motion_gyro_deadzone{ this, "Motion Gyro Deadzone", 0 };
 	cfg::uint<0, 95> motion_smoothing{ this, "Motion Smoothing Percent", 0 };
+
+	// Keys that stand in for Sixaxis motion on the keyboard (see Emu/Io/motion_gestures.h).
+	// Same order as motion::gesture. Only the keyboard handler reads them.
+	cfg::string motion_key_yank{ this, "Motion Key Yank", "" };
+	cfg::string motion_key_shake{ this, "Motion Key Shake", "" };
+	cfg::string motion_key_push{ this, "Motion Key Push", "" };
+	cfg::string motion_key_tilt_left{ this, "Motion Key Tilt Left", "" };
+	cfg::string motion_key_tilt_right{ this, "Motion Key Tilt Right", "" };
+	cfg::string motion_key_tilt_forward{ this, "Motion Key Tilt Forward", "" };
+	cfg::string motion_key_tilt_back{ this, "Motion Key Tilt Back", "" };
+	cfg::string motion_key_twist_left{ this, "Motion Key Twist Left", "" };
+	cfg::string motion_key_twist_right{ this, "Motion Key Twist Right", "" };
+	cfg::uint<25, 300> motion_key_strength{ this, "Motion Key Strength Percent", 100 };
+
+	std::array<const cfg::string*, motion::gesture_count> motion_keys() const
+	{
+		return { &motion_key_yank, &motion_key_shake, &motion_key_push, &motion_key_tilt_left, &motion_key_tilt_right,
+			&motion_key_tilt_forward, &motion_key_tilt_back, &motion_key_twist_left, &motion_key_twist_right };
+	}
 
 	cfg::string orientation_reset_button{ this, "Orientation Reset Button", "" };
 	cfg::_bool orientation_enabled{ this, "Orientation Enabled", false };

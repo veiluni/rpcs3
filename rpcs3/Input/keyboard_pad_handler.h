@@ -2,6 +2,7 @@
 
 #include "util/types.hpp"
 #include "Emu/Io/PadHandler.h"
+#include "Emu/Io/motion_gestures.h"
 
 #include <QWindow>
 #include <QKeyEvent>
@@ -122,6 +123,24 @@ private:
 	static bool is_mouse_code(u32 code);
 
 	std::vector<Pad> m_pads_internal; // Accumulates input until the next poll. Only used for user input!
+
+	// Keyboard stand-ins for Sixaxis motion, one per binding (same index as m_pads_internal)
+	static constexpr u32 motion_gesture_button_base = 0x100; // Out key codes of the special motion buttons
+	struct keyboard_motion
+	{
+		bool enabled = false;
+		u32 strength = 100;
+		std::array<s32, motion::gesture_count> button_index = []
+		{
+			std::array<s32, motion::gesture_count> indices{};
+			indices.fill(-1); // -1 = no key bound
+			return indices;
+		}();
+		motion::gesture_synth synth{};
+		steady_clock::time_point last_time{};
+		bool has_time = false;
+	};
+	std::vector<keyboard_motion> m_motion;
 
 	// Button Movements
 	steady_clock::time_point m_button_time;

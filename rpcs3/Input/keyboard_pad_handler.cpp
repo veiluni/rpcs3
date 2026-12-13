@@ -60,6 +60,17 @@ void keyboard_pad_handler::init_config(cfg_pad* cfg)
 	cfg->l2.def       = GetKeyName(Qt::Key_R);
 	cfg->l3.def       = GetKeyName(Qt::Key_F);
 
+	// Motion stand-ins (see Emu/Io/motion_gestures.h), on the right hand while the left one plays
+	cfg->motion_key_yank.def         = GetKeyName(Qt::Key_I);
+	cfg->motion_key_push.def         = GetKeyName(Qt::Key_K);
+	cfg->motion_key_tilt_left.def    = GetKeyName(Qt::Key_J);
+	cfg->motion_key_tilt_right.def   = GetKeyName(Qt::Key_L);
+	cfg->motion_key_twist_left.def   = GetKeyName(Qt::Key_U);
+	cfg->motion_key_twist_right.def  = GetKeyName(Qt::Key_O);
+	cfg->motion_key_shake.def        = GetKeyName(Qt::Key_H);
+	cfg->motion_key_tilt_forward.def = GetKeyName(Qt::Key_Y);
+	cfg->motion_key_tilt_back.def    = GetKeyName(Qt::Key_N);
+
 	cfg->pressure_intensity_button.def = GetKeyName(Qt::NoButton);
 	cfg->analog_limiter_button.def = GetKeyName(Qt::NoButton);
 
@@ -1261,11 +1272,32 @@ bool keyboard_pad_handler::bindPadToDevice(std::shared_ptr<Pad> pad)
 	pad->m_sensors[2] = AnalogSensor(CELL_PAD_BTN_OFFSET_SENSOR_Z, 0, 0, 0, DEFAULT_MOTION_Z);
 	pad->m_sensors[3] = AnalogSensor(CELL_PAD_BTN_OFFSET_SENSOR_G, 0, 0, 0, DEFAULT_MOTION_G);
 
+	// Motion stand-in keys. Games never see these buttons (special offset); process() turns them into sensor values.
+	keyboard_motion motion_state{};
+	motion_state.strength = cfg->motion_key_strength.get();
+
+	const auto motion_keys = cfg->motion_keys();
+
+	for (usz g = 0; g < motion::gesture_count; g++)
+	{
+		std::vector<std::set<u32>> combos = find_combos(*motion_keys[g]);
+
+		if (combos.empty())
+		{
+			continue;
+		}
+
+		pad->m_buttons.emplace_back(special_button_offset, std::move(combos), motion_gesture_button_base + static_cast<u32>(g));
+		motion_state.button_index[g] = static_cast<s32>(pad->m_buttons.size()) - 1;
+		motion_state.enabled = true;
+	}
+
 	pad->m_vibrate_motors[0] = VibrateMotor(true);
 	pad->m_vibrate_motors[1] = VibrateMotor(false);
 
 	m_bindings.emplace_back(pad, nullptr, nullptr);
 	m_pads_internal.push_back(*pad);
+	m_motion.push_back(motion_state);
 
 	return true;
 }
@@ -1473,6 +1505,28 @@ void keyboard_pad_handler::process()
 		for (usz j = 0; j < pad->m_sticks.size(); j++)
 		{
 			pad->m_sticks[j].m_value = squircled_sticks[j];
+		}
+
+		if (keyboard_motion& motion_state = ::at32(m_motion, i); motion_state.enabled)
+		{
+			motion::gesture_keys held{};
+
+			for (usz g = 0; g < motion::gesture_count; g++)
+			{
+				const s32 index = motion_state.button_index[g];
+				held[g] = index >= 0 && pad_internal.m_buttons[index].m_pressed;
+			}
+
+			const f32 dt = motion_state.has_time ? std::chrono::duration<f32>(now - motion_state.last_time).count() : 0.0f;
+			motion_state.last_time = now;
+			motion_state.has_time = true;
+
+			const motion::sensor_values values = motion_state.synth.update(held, dt, motion_state.strength);
+
+			for (usz j = 0; j < motion::sensor_count; j++)
+			{
+				pad->m_sensors[j].m_value = values[j];
+			}
 		}
 	}
 }

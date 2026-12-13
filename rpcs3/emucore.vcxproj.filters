@@ -1632,6 +1632,9 @@
     <ClCompile Include="Emu\Io\game_motion_profiles.cpp">
       <Filter>Emu\Io\Pads</Filter>
     </ClCompile>
+    <ClCompile Include="Emu\Io\motion_gestures.cpp">
+      <Filter>Emu\Io\Pads</Filter>
+    </ClCompile>
     <ClCompile Include="Emu\Io\GunCon3.cpp">
       <Filter>Emu\Io\GunCon</Filter>
     </ClCompile>
@@ -3256,6 +3259,9 @@
       <Filter>Emu\Io\Pads</Filter>
     </ClInclude>
     <ClInclude Include="Emu\Io\game_motion_profiles.h">
+      <Filter>Emu\Io\Pads</Filter>
+    </ClInclude>
+    <ClInclude Include="Emu\Io\motion_gestures.h">
       <Filter>Emu\Io\Pads</Filter>
     </ClInclude>
     <ClInclude Include="Emu\Io\GunCon3.h">

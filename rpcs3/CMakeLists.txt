@@ -196,6 +196,7 @@ if(BUILD_RPCS3_TESTS)
             tests/test_dmux_pamf.cpp
             tests/test_fmt.cpp
             tests/test_motion_processor.cpp
+            tests/test_motion_gestures.cpp
             tests/test_ds3_driver_check.cpp
             tests/test_iso_open.cpp
             tests/test_iso_extent.cpp

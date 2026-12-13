@@ -17,6 +17,20 @@ This is a test build of an RPCS3 fork that tunes Sixaxis motion controls for **F
 4. Start Folklore. On first boot, the Folklore motion settings for your controller are applied automatically.
 5. Optional: in **Gamepads → Motion Controls**, lay the controller flat and click **Calibrate**. You can also try the **Folklore** presets or adjust sensitivity there. If you change these settings, please say so in your report.
 
+### Playing with a keyboard
+Keyboards have no motion sensors, so this build has keys that send the motion a controller would. Hold a key to keep doing that motion. Hold longer if the game runs slowly.
+
+| Motion | Key |
+|---|---|
+| Yank up (capture Folks) | I |
+| Push forward | K |
+| Shake side to side | H |
+| Tilt left / right | J / L |
+| Tilt forward / back | Y / N |
+| Twist left / right | U / O |
+
+To capture a Folk: hold R1 (E) to lock on, then hold I when the Folk's spirit turns red. If yanks are too weak or too strong, change `Motion Key Strength Percent` (25–300) in `config/input_configs/global/Default.yml`. The keys can be changed in that file too.
+
 ### What to test
 - **Capturing Folks:** does an upward yank work every time? Does it need too much force, or too little?
 - **False triggers:** does a capture ever go off when you didn't yank?
