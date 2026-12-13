@@ -24,6 +24,7 @@
 #include "Input/gui_pad_thread.h"
 #include "Input/product_info.h"
 #include "Input/keyboard_pad_handler.h"
+#include "Input/ds3_pad_handler.h"
 #include "Emu/Io/openxr/openxr_thread.h"
 
 #include <algorithm>
@@ -1624,6 +1625,33 @@ void pad_settings_dialog::OnTabChanged(int index)
 	RefreshHandlers();
 }
 
+QString pad_settings_dialog::get_ds3_driver_warning(ds3_driver_check::status status)
+{
+	const QString link = tr("<a %0 href=\"https://docs.nefarius.at/projects/DsHidMini/\">DsHidMini</a>").arg(gui::utils::get_link_style());
+	QString text;
+
+	switch (status)
+	{
+	case ds3_driver_check::status::ok:
+	case ds3_driver_check::status::not_connected:
+		return {};
+	case ds3_driver_check::status::driver_missing:
+		text = tr("A DualShock 3 is connected, but its driver is missing or not working.<br>Install %0, then set its HID Device Mode to <b>SXS</b>.").arg(link);
+		break;
+	case ds3_driver_check::status::wrong_dshidmini_mode:
+		text = tr("DsHidMini is installed, but your DualShock 3 is not in <b>SXS</b> mode.<br>Open the DsHidMini control app (DSHMC), set HID Device Mode to SXS, then unplug and reconnect the controller.");
+		break;
+	case ds3_driver_check::status::conflicting_driver:
+		text = tr("Your DualShock 3 uses a WinUSB/libusb driver left behind by ScpToolkit or Zadig.<br>Uninstall that driver in Device Manager, then install %0 and set its HID Device Mode to <b>SXS</b>.").arg(link);
+		break;
+	case ds3_driver_check::status::unknown:
+		text = tr("A DualShock 3 is connected with a driver RPCS3 can't read.<br>Install %0 and set its HID Device Mode to <b>SXS</b>.").arg(link);
+		break;
+	}
+
+	return QStringLiteral("<b>") + tr("DualShock 3 not usable:") + QStringLiteral("</b> ") + text;
+}
+
 void pad_settings_dialog::ChangeHandler()
 {
 	// Pause input thread. This means we don't have to lock the handler mutex here.
@@ -1735,6 +1763,20 @@ void pad_settings_dialog::ChangeHandler()
 	case pad_handler::evdev: m_description = tooltips.gamepad_settings.evdev; break;
 #endif
 	}
+#ifdef _WIN32
+	// Explain why a connected DualShock 3 can't be used
+	if (m_handler->m_type == pad_handler::ds3)
+	{
+		if (const auto ds3 = std::dynamic_pointer_cast<ds3_pad_handler>(m_handler))
+		{
+			if (const QString warning = get_ds3_driver_warning(ds3->diagnose_drivers()); !warning.isEmpty())
+			{
+				m_description += QStringLiteral("<br><br>") + warning;
+			}
+		}
+	}
+#endif
+
 	ui->l_description->setText(m_description);
 
 	// Reset parameters

@@ -1,5 +1,7 @@
 #pragma once
 
+#include "ds3_driver_check.h"
+
 #include "hid_pad_handler.h"
 
 #include <unordered_map>
@@ -136,6 +138,11 @@ class ds3_pad_handler final : public hid_pad_handler<ds3_device>
 
 public:
 	ds3_pad_handler();
+
+	bool Init() override;
+
+	// Why no DS3 can be read (Windows only; always "ok" or "not_connected" elsewhere)
+	ds3_driver_check::status diagnose_drivers();
 	~ds3_pad_handler();
 
 	void SetPadData(const std::string& padId, u8 player_id, u8 large_motor, u8 small_motor, s32 r, s32 g, s32 b, bool player_led, bool battery_led, u32 battery_led_brightness) override;

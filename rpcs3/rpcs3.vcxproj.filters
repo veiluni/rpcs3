@@ -696,6 +696,9 @@
     <ClCompile Include="Input\ds3_pad_handler.cpp">
       <Filter>Io\DS3</Filter>
     </ClCompile>
+    <ClCompile Include="Input\ds3_driver_check.cpp">
+      <Filter>Io\DS3</Filter>
+    </ClCompile>
     <ClCompile Include="Input\keyboard_pad_handler.cpp">
       <Filter>Io\Keyboard</Filter>
     </ClCompile>
@@ -1380,6 +1383,9 @@
       <Filter>Gui</Filter>
     </ClInclude>
     <ClInclude Include="Input\ds3_pad_handler.h">
+      <Filter>Io\DS3</Filter>
+    </ClInclude>
+    <ClInclude Include="Input\ds3_driver_check.h">
       <Filter>Io\DS3</Filter>
     </ClInclude>
     <ClInclude Include="Input\keyboard_pad_handler.h">

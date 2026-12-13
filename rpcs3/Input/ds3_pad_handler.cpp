@@ -219,6 +219,36 @@ void ds3_pad_handler::init_config(cfg_pad* cfg)
 	cfg->from_default();
 }
 
+bool ds3_pad_handler::Init()
+{
+#ifdef _WIN32
+	const bool was_init = m_is_init;
+#endif
+
+	if (!hid_pad_handler<ds3_device>::Init())
+	{
+		return false;
+	}
+
+#ifdef _WIN32
+	// Explain once per session why a connected DS3 can't be used
+	if (!was_init)
+	{
+		if (const ds3_driver_check::status status = diagnose_drivers(); status != ds3_driver_check::status::ok && status != ds3_driver_check::status::not_connected)
+		{
+			ds3_log.error("%s", ds3_driver_check::describe(status));
+		}
+	}
+#endif
+
+	return true;
+}
+
+ds3_driver_check::status ds3_pad_handler::diagnose_drivers()
+{
+	return ds3_driver_check::diagnose(ds3_driver_check::find_ds3_devices(), get_open_device_count());
+}
+
 void ds3_pad_handler::check_add_device(hid_device* hidDevice, hid_enumerated_device_view path, std::wstring_view wide_serial)
 {
 	if (!hidDevice)

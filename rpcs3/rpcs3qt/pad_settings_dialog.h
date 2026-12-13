@@ -13,6 +13,7 @@
 #include "Emu/GameInfo.h"
 #include "Utilities/Thread.h"
 #include "pad_device_info.h"
+#include "Input/ds3_driver_check.h"
 
 class gui_settings;
 class PadHandlerBase;
@@ -125,6 +126,7 @@ private Q_SLOTS:
 	void OnTabChanged(int index);
 	void RefreshHandlers();
 	void ChangeHandler();
+	static QString get_ds3_driver_warning(ds3_driver_check::status status);
 	void ChangeConfig(const QString& config_file);
 	void ChangeDevice(int index);
 	void HandleDeviceClassChange(u32 class_id) const;

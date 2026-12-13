@@ -159,6 +159,7 @@ add_library(rpcs3_ui STATIC
     ../Input/blob_detector.cpp
     ../Input/camera_video_sink.cpp
     ../Input/ds3_pad_handler.cpp
+    ../Input/ds3_driver_check.cpp
     ../Input/ds4_pad_handler.cpp
     ../Input/dualsense_pad_handler.cpp
     ../Input/evdev_joystick_handler.cpp

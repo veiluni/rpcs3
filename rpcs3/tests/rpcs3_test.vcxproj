@@ -95,6 +95,7 @@
     <ClCompile Include="test.cpp" />
     <ClCompile Include="test_bit_set.cpp" />
     <ClCompile Include="test_motion_processor.cpp" />
+    <ClCompile Include="test_ds3_driver_check.cpp" />
     <ClCompile Include="test_blob_detector.cpp" />
     <ClCompile Include="test_cctype.cpp" />
     <ClCompile Include="test_dmux_pamf.cpp">

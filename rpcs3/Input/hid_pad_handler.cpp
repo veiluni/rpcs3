@@ -368,6 +368,16 @@ void hid_pad_handler<Device>::update_devices()
 }
 
 template <class Device>
+usz hid_pad_handler<Device>::get_open_device_count()
+{
+	if (!Init())
+		return 0;
+
+	std::lock_guard lock(g_hid_mutex);
+	return std::count_if(m_controllers.cbegin(), m_controllers.cend(), [](const auto& c) { return c.second && c.second->hidDevice; });
+}
+
+template <class Device>
 std::shared_ptr<Device> hid_pad_handler<Device>::get_hid_device(const std::string& padId)
 {
 	if (!Init())

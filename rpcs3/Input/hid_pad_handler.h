@@ -89,6 +89,9 @@ public:
 	void process() override;
 	std::vector<pad_list_entry> list_devices() override;
 
+	// Number of controllers that are open and readable
+	usz get_open_device_count();
+
 protected:
 	enum class DataStatus
 	{

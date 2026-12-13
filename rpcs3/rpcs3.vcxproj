@@ -207,6 +207,7 @@
     <ClCompile Include="Input\basic_keyboard_handler.cpp" />
     <ClCompile Include="Input\basic_mouse_handler.cpp" />
     <ClCompile Include="Input\ds3_pad_handler.cpp" />
+    <ClCompile Include="Input\ds3_driver_check.cpp" />
     <ClCompile Include="Input\ds4_pad_handler.cpp" />
     <ClCompile Include="Input\evdev_joystick_handler.cpp" />
     <ClCompile Include="Input\keyboard_pad_handler.cpp" />
@@ -978,6 +979,7 @@
     <ClInclude Include="gamemode_control.h" />
     <ClInclude Include="Input\camera_video_sink.h" />
     <ClInclude Include="Input\ds3_pad_handler.h" />
+    <ClInclude Include="Input\ds3_driver_check.h" />
     <ClInclude Include="Input\ds4_pad_handler.h" />
     <ClInclude Include="Input\dualsense_pad_handler.h" />
     <ClInclude Include="Input\evdev_joystick_handler.h" />
