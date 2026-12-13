@@ -2,6 +2,9 @@
 #include "pad_motion_settings_dialog.h"
 
 #include <QComboBox>
+#include <QGroupBox>
+#include <QGridLayout>
+#include <QSignalBlocker>
 #include <thread>
 
 LOG_CHANNEL(cfg_log, "CFG");
@@ -134,6 +137,8 @@ pad_motion_settings_dialog::pad_motion_settings_dialog(QDialog* parent, std::sha
 		}
 	}
 
+	setup_tuning_ui();
+
 	// Use timer to display button input
 	connect(&m_timer_input, &QTimer::timeout, this, [this]()
 	{
@@ -159,10 +164,19 @@ pad_motion_settings_dialog::pad_motion_settings_dialog(QDialog* parent, std::sha
 				}
 			}
 
+			if (m_calibrating && data.success)
+			{
+				add_calibration_sample(data.preview_values);
+			}
+
+			// The handler reports raw values. Show what the game will receive after tuning.
+			const motion::sensor_values tuned = m_preview_processor.process(data.preview_values, current_tuning());
+
 			for (usz i = 0; i < data.preview_values.size(); i++)
 			{
-				m_preview_sliders[i]->setValue(data.preview_values[i]);
-				m_preview_labels[i]->setText(QString::number(data.preview_values[i]));
+				m_preview_sliders[i]->setValue(tuned[i]);
+				m_preview_labels[i]->setText(QString::number(tuned[i]));
+				m_preview_labels[i]->setToolTip(tr("Raw sensor value: %0").arg(data.preview_values[i]));
 			}
 		}
 	});
@@ -281,4 +295,277 @@ void pad_motion_settings_dialog::pause_input_thread()
 			std::this_thread::sleep_for(1ms);
 		}
 	}
+}
+
+namespace
+{
+	struct motion_preset
+	{
+		const char* name;
+		std::array<u32, 4> sensitivity;
+		u32 gyro_deadzone;
+		u32 smoothing;
+	};
+
+	// Index 0 is "Custom" and never applied. Presets keep the calibration offsets.
+	// The Folklore values are starting points; tune them while playing.
+	const std::array<motion_preset, 4> motion_presets
+	{{
+		{ QT_TRANSLATE_NOOP("pad_motion_settings_dialog", "Custom"), {}, 0, 0 },
+		{ QT_TRANSLATE_NOOP("pad_motion_settings_dialog", "Default (no tuning)"), { 100, 100, 100, 100 }, 0, 0 },
+		// The DS3 gyro drifts noticeably at rest; its accelerometer is clean enough for quick yanks.
+		{ QT_TRANSLATE_NOOP("pad_motion_settings_dialog", "Folklore - DualShock 3"), { 100, 100, 100, 100 }, 4, 0 },
+		// DS4/DualSense values are converted from a different IMU. A little smoothing hides its jitter
+		// without delaying the upward yank used to capture Folks.
+		{ QT_TRANSLATE_NOOP("pad_motion_settings_dialog", "Folklore - DualShock 4 / DualSense"), { 100, 100, 100, 100 }, 2, 10 },
+	}};
+
+	constexpr qint64 calibration_duration_ms = 1500;
+	constexpr u32 calibration_min_samples = 20;
+	constexpr s32 calibration_max_offset = 60; // About half a G. Anything larger means the controller wasn't flat.
+}
+
+void pad_motion_settings_dialog::setup_tuning_ui()
+{
+	cfg_pad& pad = m_cfg->config;
+
+	m_sensitivity_cfg = {{ &pad.motion_sensitivity_x, &pad.motion_sensitivity_y, &pad.motion_sensitivity_z, &pad.motion_sensitivity_g }};
+	m_offset_cfg = {{ &pad.motion_offset_x, &pad.motion_offset_y, &pad.motion_offset_z, &pad.motion_offset_g }};
+
+	// Per-axis controls, added to the existing axis rows
+	for (usz i = 0; i < m_preview_sliders.size(); i++)
+	{
+		QLayout* row = m_preview_sliders[i]->parentWidget()->layout();
+		ensure(row);
+
+		QSpinBox* sensitivity = new QSpinBox(this);
+		sensitivity->setRange(static_cast<int>(m_sensitivity_cfg[i]->min), static_cast<int>(m_sensitivity_cfg[i]->max));
+		sensitivity->setSuffix(tr(" %"));
+		sensitivity->setValue(static_cast<int>(m_sensitivity_cfg[i]->get()));
+		sensitivity->setToolTip(tr("Sensitivity: how strongly movement on this axis reaches the game. 100% leaves it unchanged."));
+
+		QSpinBox* offset = new QSpinBox(this);
+		offset->setRange(static_cast<int>(m_offset_cfg[i]->min), static_cast<int>(m_offset_cfg[i]->max));
+		offset->setPrefix(tr("Offset "));
+		offset->setValue(m_offset_cfg[i]->get());
+		offset->setToolTip(tr("Calibration offset, added to the raw sensor value. Use \"Calibrate\" to set it automatically."));
+
+		row->addWidget(sensitivity);
+		row->addWidget(offset);
+
+		m_sensitivities[i] = sensitivity;
+		m_offsets[i] = offset;
+
+		connect(sensitivity, &QSpinBox::valueChanged, this, [this, i](int value)
+		{
+			std::lock_guard lock(m_config_mutex);
+			m_sensitivity_cfg[i]->set(static_cast<u32>(value));
+			update_preset_selection();
+		});
+
+		connect(offset, &QSpinBox::valueChanged, this, [this, i](int value)
+		{
+			std::lock_guard lock(m_config_mutex);
+			m_offset_cfg[i]->set(value);
+		});
+	}
+
+	// Shared controls
+	QGroupBox* group = new QGroupBox(tr("Motion Tuning"), this);
+	QGridLayout* grid = new QGridLayout(group);
+
+	m_presets = new QComboBox(group);
+	for (const motion_preset& preset : motion_presets)
+	{
+		m_presets->addItem(tr(preset.name));
+	}
+	m_presets->setToolTip(tr("Ready-made settings. They change sensitivity, gyro deadzone and smoothing, and keep your calibration."));
+
+	m_gyro_deadzone = new QSpinBox(group);
+	m_gyro_deadzone->setRange(0, static_cast<int>(pad.motion_gyro_deadzone.max));
+	m_gyro_deadzone->setValue(static_cast<int>(pad.motion_gyro_deadzone.get()));
+	m_gyro_deadzone->setToolTip(tr("Ignores small gyro values so the game doesn't see turning while the controller rests."));
+
+	m_smoothing = new QSpinBox(group);
+	m_smoothing->setRange(0, static_cast<int>(pad.motion_smoothing.max));
+	m_smoothing->setSuffix(tr(" %"));
+	m_smoothing->setValue(static_cast<int>(pad.motion_smoothing.get()));
+	m_smoothing->setToolTip(tr("Smooths out jitter. High values delay quick flicks and yanks, so keep it low for Folklore."));
+
+	m_calibrate_button = new QPushButton(tr("Calibrate (lay controller flat)"), group);
+	m_calibrate_button->setToolTip(tr("Put the controller on a flat surface, keep it still and click. Takes about two seconds."));
+
+	QPushButton* reset_button = new QPushButton(tr("Reset Tuning"), group);
+	reset_button->setToolTip(tr("Removes calibration and sets all tuning back to defaults."));
+
+	m_calibration_status = new QLabel(group);
+	m_calibration_status->setWordWrap(true);
+
+	grid->addWidget(new QLabel(tr("Preset:"), group), 0, 0);
+	grid->addWidget(m_presets, 0, 1, 1, 3);
+	grid->addWidget(new QLabel(tr("Gyro deadzone:"), group), 1, 0);
+	grid->addWidget(m_gyro_deadzone, 1, 1);
+	grid->addWidget(new QLabel(tr("Smoothing:"), group), 1, 2);
+	grid->addWidget(m_smoothing, 1, 3);
+	grid->addWidget(m_calibrate_button, 2, 0, 1, 2);
+	grid->addWidget(reset_button, 2, 2, 1, 2);
+	grid->addWidget(m_calibration_status, 3, 0, 1, 4);
+
+	// Above the spacer and the OK/Cancel row
+	ui->verticalLayout_main->insertWidget(ui->verticalLayout_main->count() - 2, group);
+
+	connect(m_gyro_deadzone, &QSpinBox::valueChanged, this, [this](int value)
+	{
+		std::lock_guard lock(m_config_mutex);
+		m_cfg->config.motion_gyro_deadzone.set(static_cast<u32>(value));
+		update_preset_selection();
+	});
+
+	connect(m_smoothing, &QSpinBox::valueChanged, this, [this](int value)
+	{
+		std::lock_guard lock(m_config_mutex);
+		m_cfg->config.motion_smoothing.set(static_cast<u32>(value));
+		m_preview_processor.reset();
+		update_preset_selection();
+	});
+
+	connect(m_presets, &QComboBox::activated, this, &pad_motion_settings_dialog::apply_preset);
+	connect(m_calibrate_button, &QPushButton::clicked, this, &pad_motion_settings_dialog::start_calibration);
+
+	connect(reset_button, &QPushButton::clicked, this, [this]()
+	{
+		for (QSpinBox* offset : m_offsets)
+		{
+			offset->setValue(0);
+		}
+		apply_preset(1); // Default
+		m_calibration_status->setText(tr("Tuning reset."));
+	});
+
+	update_preset_selection();
+}
+
+motion::settings pad_motion_settings_dialog::current_tuning() const
+{
+	const cfg_pad& pad = m_cfg->config;
+
+	motion::settings settings{};
+	for (usz i = 0; i < settings.offset.size(); i++)
+	{
+		settings.offset[i] = m_offset_cfg[i]->get();
+		settings.sensitivity[i] = static_cast<u32>(m_sensitivity_cfg[i]->get());
+	}
+	settings.gyro_deadzone = static_cast<u32>(pad.motion_gyro_deadzone.get());
+	settings.smoothing = static_cast<u32>(pad.motion_smoothing.get());
+	return settings;
+}
+
+void pad_motion_settings_dialog::apply_preset(int index)
+{
+	if (index <= 0 || index >= static_cast<int>(motion_presets.size()))
+	{
+		return; // "Custom" keeps the current values
+	}
+
+	const motion_preset& preset = motion_presets[index];
+
+	for (usz i = 0; i < m_sensitivities.size(); i++)
+	{
+		m_sensitivities[i]->setValue(static_cast<int>(preset.sensitivity[i]));
+	}
+	m_gyro_deadzone->setValue(static_cast<int>(preset.gyro_deadzone));
+	m_smoothing->setValue(static_cast<int>(preset.smoothing));
+
+	update_preset_selection();
+}
+
+void pad_motion_settings_dialog::update_preset_selection()
+{
+	if (!m_presets || !m_gyro_deadzone || !m_smoothing)
+	{
+		return; // Still building the UI
+	}
+
+	int match = 0;
+
+	for (usz p = 1; p < motion_presets.size(); p++)
+	{
+		const motion_preset& preset = motion_presets[p];
+		bool equal = preset.gyro_deadzone == static_cast<u32>(m_gyro_deadzone->value()) &&
+			preset.smoothing == static_cast<u32>(m_smoothing->value());
+
+		for (usz i = 0; equal && i < m_sensitivities.size(); i++)
+		{
+			equal = preset.sensitivity[i] == static_cast<u32>(m_sensitivities[i]->value());
+		}
+
+		if (equal)
+		{
+			match = static_cast<int>(p);
+			break;
+		}
+	}
+
+	const QSignalBlocker blocker(m_presets);
+	m_presets->setCurrentIndex(match);
+}
+
+void pad_motion_settings_dialog::start_calibration()
+{
+	m_calibrating = true;
+	m_calibration_samples = 0;
+	m_calibration_sums = {};
+	m_calibration_timer.start();
+
+	m_calibrate_button->setEnabled(false);
+	m_calibration_status->setText(tr("Calibrating... keep the controller flat and still."));
+}
+
+void pad_motion_settings_dialog::add_calibration_sample(const std::array<u16, 4>& raw)
+{
+	for (usz i = 0; i < raw.size(); i++)
+	{
+		m_calibration_sums[i] += raw[i];
+	}
+	m_calibration_samples++;
+
+	if (m_calibration_timer.elapsed() < calibration_duration_ms)
+	{
+		return;
+	}
+
+	m_calibrating = false;
+	m_calibrate_button->setEnabled(true);
+
+	if (m_calibration_samples < calibration_min_samples)
+	{
+		m_calibration_status->setText(tr("Calibration failed: the controller sent too little motion data. Check that it is connected and try again."));
+		return;
+	}
+
+	std::array<f32, 4> averaged{};
+	for (usz i = 0; i < averaged.size(); i++)
+	{
+		averaged[i] = static_cast<f32>(m_calibration_sums[i] / m_calibration_samples);
+	}
+
+	const std::array<s32, 4> offsets = motion::compute_flat_calibration(averaged);
+
+	for (const s32 offset : offsets)
+	{
+		if (std::abs(offset) > calibration_max_offset)
+		{
+			m_calibration_status->setText(tr("Calibration failed: the readings are far from a flat controller. Lay it flat with the buttons facing up and try again."));
+			return;
+		}
+	}
+
+	for (usz i = 0; i < offsets.size(); i++)
+	{
+		m_offsets[i]->setValue(offsets[i]);
+	}
+
+	m_preview_processor.reset();
+	m_calibration_status->setText(tr("Calibrated from %0 samples. Offsets: X %1, Y %2, Z %3, G %4.")
+		.arg(m_calibration_samples).arg(offsets[0]).arg(offsets[1]).arg(offsets[2]).arg(offsets[3]));
 }

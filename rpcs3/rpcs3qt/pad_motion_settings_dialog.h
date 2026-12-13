@@ -11,6 +11,8 @@
 #include <QCheckBox>
 #include <QComboBox>
 #include <QSpinBox>
+#include <QPushButton>
+#include <QElapsedTimer>
 
 #include <unordered_map>
 #include <mutex>
@@ -35,6 +37,14 @@ private:
 	void switch_buddy_pad_info(int index, pad_device_info info, bool is_connected);
 	void start_input_thread();
 	void pause_input_thread();
+
+	// Sixaxis tuning (calibration, sensitivity, deadzone, smoothing, presets)
+	void setup_tuning_ui();
+	motion::settings current_tuning() const;
+	void apply_preset(int index);
+	void update_preset_selection();
+	void start_calibration();
+	void add_calibration_sample(const std::array<u16, 4>& raw);
 
 	std::unique_ptr<Ui::pad_motion_settings_dialog> ui;
 	std::shared_ptr<PadHandlerBase> m_handler;
@@ -63,6 +73,22 @@ private:
 	std::array<QCheckBox*, 4> m_mirrors;
 	std::array<QSpinBox*, 4> m_shifts;
 	std::array<cfg_sensor*, 4> m_config_entries;
+
+	std::array<QSpinBox*, 4> m_sensitivities{};
+	std::array<QSpinBox*, 4> m_offsets{};
+	std::array<cfg::uint<0, 400>*, 4> m_sensitivity_cfg{};
+	std::array<cfg::_int<-512, 512>*, 4> m_offset_cfg{};
+	QSpinBox* m_gyro_deadzone = nullptr;
+	QSpinBox* m_smoothing = nullptr;
+	QComboBox* m_presets = nullptr;
+	QPushButton* m_calibrate_button = nullptr;
+	QLabel* m_calibration_status = nullptr;
+	motion::processor m_preview_processor;
+
+	bool m_calibrating = false;
+	QElapsedTimer m_calibration_timer;
+	u32 m_calibration_samples = 0;
+	std::array<f64, 4> m_calibration_sums{};
 
 	const QString Disconnected_suffix = tr(" (disconnected)");
 };
