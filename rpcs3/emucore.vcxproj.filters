@@ -1626,6 +1626,9 @@
     <ClCompile Include="Emu\Io\PadHandler.cpp">
       <Filter>Emu\Io\Pads</Filter>
     </ClCompile>
+    <ClCompile Include="Emu\Io\motion_processor.cpp">
+      <Filter>Emu\Io\Pads</Filter>
+    </ClCompile>
     <ClCompile Include="Emu\Io\GunCon3.cpp">
       <Filter>Emu\Io\GunCon</Filter>
     </ClCompile>
@@ -3244,6 +3247,9 @@
       <Filter>Emu\Io\Pads</Filter>
     </ClInclude>
     <ClInclude Include="Emu\Io\PadHandler.h">
+      <Filter>Emu\Io\Pads</Filter>
+    </ClInclude>
+    <ClInclude Include="Emu\Io\motion_processor.h">
       <Filter>Emu\Io\Pads</Filter>
     </ClInclude>
     <ClInclude Include="Emu\Io\GunCon3.h">

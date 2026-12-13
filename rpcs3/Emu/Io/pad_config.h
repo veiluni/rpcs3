@@ -109,6 +109,18 @@ struct cfg_pad final : cfg::node
 	cfg_sensor motion_sensor_z{ this, "Motion Sensor Z" };
 	cfg_sensor motion_sensor_g{ this, "Motion Sensor G" };
 
+	// Sixaxis motion tuning (see Emu/Io/motion_processor.h). Applied to every controller with motion sensors.
+	cfg::_int<-512, 512> motion_offset_x{ this, "Motion Calibration Offset X", 0 };
+	cfg::_int<-512, 512> motion_offset_y{ this, "Motion Calibration Offset Y", 0 };
+	cfg::_int<-512, 512> motion_offset_z{ this, "Motion Calibration Offset Z", 0 };
+	cfg::_int<-512, 512> motion_offset_g{ this, "Motion Calibration Offset G", 0 };
+	cfg::uint<0, 400> motion_sensitivity_x{ this, "Motion Sensitivity X", 100 };
+	cfg::uint<0, 400> motion_sensitivity_y{ this, "Motion Sensitivity Y", 100 };
+	cfg::uint<0, 400> motion_sensitivity_z{ this, "Motion Sensitivity Z", 100 };
+	cfg::uint<0, 400> motion_sensitivity_g{ this, "Motion Sensitivity G", 100 };
+	cfg::uint<0, 100> motion_gyro_deadzone{ this, "Motion Gyro Deadzone", 0 };
+	cfg::uint<0, 95> motion_smoothing{ this, "Motion Smoothing Percent", 0 };
+
 	cfg::string orientation_reset_button{ this, "Orientation Reset Button", "" };
 	cfg::_bool orientation_enabled{ this, "Orientation Enabled", false };
 

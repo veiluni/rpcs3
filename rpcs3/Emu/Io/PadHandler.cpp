@@ -863,6 +863,8 @@ void PadHandlerBase::process()
 				last_connection_status[i] = true;
 				connected_devices++;
 
+				device->motion_proc.reset();
+
 				if (b_has_orientation)
 				{
 					device->reset_orientation();
@@ -915,8 +917,43 @@ void PadHandlerBase::process()
 
 		get_mapping(m_bindings[i]);
 		get_extended_info(m_bindings[i]);
+		apply_motion_settings(m_bindings[i]);
 		get_orientation(m_bindings[i]);
 		apply_pad_data(m_bindings[i]);
+	}
+}
+
+void PadHandlerBase::apply_motion_settings(const pad_ensemble& binding) const
+{
+	if (!b_has_motion) return;
+
+	const auto& pad = binding.pad;
+	const auto& device = binding.device;
+	if (!pad || !device || !device->config) return;
+
+	const cfg_pad& cfg = *device->config;
+
+	motion::settings settings{};
+	settings.offset = { cfg.motion_offset_x.get(), cfg.motion_offset_y.get(), cfg.motion_offset_z.get(), cfg.motion_offset_g.get() };
+	settings.sensitivity = {
+		static_cast<u32>(cfg.motion_sensitivity_x.get()), static_cast<u32>(cfg.motion_sensitivity_y.get()),
+		static_cast<u32>(cfg.motion_sensitivity_z.get()), static_cast<u32>(cfg.motion_sensitivity_g.get()) };
+	settings.gyro_deadzone = static_cast<u32>(cfg.motion_gyro_deadzone.get());
+	settings.smoothing = static_cast<u32>(cfg.motion_smoothing.get());
+
+	if (settings.is_identity()) return;
+
+	motion::sensor_values raw{};
+	for (usz i = 0; i < raw.size(); i++)
+	{
+		raw[i] = pad->m_sensors[i].m_value;
+	}
+
+	const motion::sensor_values out = device->motion_proc.process(raw, settings);
+
+	for (usz i = 0; i < out.size(); i++)
+	{
+		pad->m_sensors[i].m_value = out[i];
 	}
 }
 

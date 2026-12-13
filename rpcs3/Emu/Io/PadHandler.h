@@ -3,6 +3,7 @@
 #include "pad_types.h"
 #include "pad_config.h"
 #include "pad_config_types.h"
+#include "motion_processor.h"
 #include "util/types.hpp"
 
 #ifndef _MSC_VER
@@ -52,6 +53,8 @@ public:
 	bool update_player_leds{true};
 
 	steady_clock::time_point last_reconnect_attempt{};
+
+	motion::processor motion_proc; // Calibration and tuning of the Sixaxis sensor values
 
 	std::shared_ptr<FusionAhrs> ahrs; // Used to calculate quaternions from sensor data
 	u64 last_ahrs_update_time_us = 0; // Last ahrs update
@@ -344,6 +347,7 @@ private:
 	virtual PadHandlerBase::connection update_connection(const std::shared_ptr<PadDevice>& /*device*/) { return connection::disconnected; }
 	virtual void get_extended_info(const pad_ensemble& /*binding*/) {}
 	virtual void apply_pad_data(const pad_ensemble& /*binding*/) {}
+	void apply_motion_settings(const pad_ensemble& binding) const;
 	virtual std::unordered_map<u32, u16> get_button_values(const std::shared_ptr<PadDevice>& /*device*/) { return {}; }
 	virtual pad_preview_values get_preview_values(const std::unordered_map<u32, u16>& /*data*/, const std::vector<std::string>& /*buttons*/){ return {}; }
 
