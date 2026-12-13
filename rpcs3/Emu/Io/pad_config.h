@@ -1,6 +1,7 @@
 #pragma once
 
 #include "pad_types.h"
+#include "motion_processor.h"
 
 #include "Utilities/Config.h"
 
@@ -70,6 +71,9 @@ struct cfg_pad final : cfg::node
 	u8 get_motor_speed(VibrateMotor& motor, f32 multiplier) const;
 	u8 get_large_motor_speed(std::array<VibrateMotor, 2>& motors) const;
 	u8 get_small_motor_speed(std::array<VibrateMotor, 2>& motors) const;
+
+	motion::settings get_motion_settings() const;
+	void set_motion_settings(const motion::settings& settings);
 
 	cfg::string ls_left{ this, "Left Stick Left", "" };
 	cfg::string ls_down{ this, "Left Stick Down", "" };

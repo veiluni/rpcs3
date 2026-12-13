@@ -64,6 +64,36 @@ namespace motion
 		m_has_state = false;
 	}
 
+	const preset& get_preset(preset_id id)
+	{
+		for (const preset& p : presets)
+		{
+			if (p.id == id) return p;
+		}
+
+		return presets[0];
+	}
+
+	void apply_preset(settings& cfg, const preset& p)
+	{
+		cfg.sensitivity = p.sensitivity;
+		cfg.gyro_deadzone = p.gyro_deadzone;
+		cfg.smoothing = p.smoothing;
+	}
+
+	const preset* find_matching_preset(const settings& cfg)
+	{
+		for (const preset& p : presets)
+		{
+			if (cfg.sensitivity == p.sensitivity && cfg.gyro_deadzone == p.gyro_deadzone && cfg.smoothing == p.smoothing)
+			{
+				return &p;
+			}
+		}
+
+		return nullptr;
+	}
+
 	std::array<s32, sensor_count> compute_flat_calibration(const std::array<f32, sensor_count>& averaged_raw)
 	{
 		std::array<s32, sensor_count> offsets{};

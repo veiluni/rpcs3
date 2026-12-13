@@ -3,7 +3,6 @@
 #include "pad_types.h"
 #include "pad_config.h"
 #include "pad_config_types.h"
-#include "motion_processor.h"
 #include "util/types.hpp"
 
 #ifndef _MSC_VER

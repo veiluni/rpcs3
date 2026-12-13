@@ -60,6 +60,41 @@ namespace motion
 		bool m_has_state = false;
 	};
 
+	// Ready-made tuning. Presets never change the calibration offsets.
+	enum class preset_id : u32
+	{
+		default_tuning,
+		folklore_ds3,
+		folklore_ds4, // Also used for the DualSense
+	};
+
+	struct preset
+	{
+		preset_id id;
+		std::array<u32, sensor_count> sensitivity;
+		u32 gyro_deadzone;
+		u32 smoothing;
+	};
+
+	// The Folklore values are starting points, to be refined by playing the game:
+	// - DS3: the gyro drifts noticeably at rest, and the accelerometer is clean enough for quick yanks.
+	// - DS4/DualSense: a little smoothing hides the converted IMU's jitter without delaying the
+	//   upward yank used to capture Folks.
+	inline constexpr std::array<preset, 3> presets
+	{{
+		{ preset_id::default_tuning, { 100, 100, 100, 100 }, 0, 0 },
+		{ preset_id::folklore_ds3,   { 100, 100, 100, 100 }, 4, 0 },
+		{ preset_id::folklore_ds4,   { 100, 100, 100, 100 }, 2, 10 },
+	}};
+
+	const preset& get_preset(preset_id id);
+
+	// Copies the preset's sensitivity, deadzone and smoothing into the settings. Offsets are kept.
+	void apply_preset(settings& cfg, const preset& p);
+
+	// Returns the preset whose values the settings match (ignoring offsets), or nullptr.
+	const preset* find_matching_preset(const settings& cfg);
+
 	// Computes calibration offsets from the averaged raw readings of a controller lying flat and still.
 	std::array<s32, sensor_count> compute_flat_calibration(const std::array<f32, sensor_count>& averaged_raw);
 }

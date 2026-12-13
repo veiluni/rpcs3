@@ -931,15 +931,7 @@ void PadHandlerBase::apply_motion_settings(const pad_ensemble& binding) const
 	const auto& device = binding.device;
 	if (!pad || !device || !device->config) return;
 
-	const cfg_pad& cfg = *device->config;
-
-	motion::settings settings{};
-	settings.offset = { cfg.motion_offset_x.get(), cfg.motion_offset_y.get(), cfg.motion_offset_z.get(), cfg.motion_offset_g.get() };
-	settings.sensitivity = {
-		static_cast<u32>(cfg.motion_sensitivity_x.get()), static_cast<u32>(cfg.motion_sensitivity_y.get()),
-		static_cast<u32>(cfg.motion_sensitivity_z.get()), static_cast<u32>(cfg.motion_sensitivity_g.get()) };
-	settings.gyro_deadzone = static_cast<u32>(cfg.motion_gyro_deadzone.get());
-	settings.smoothing = static_cast<u32>(cfg.motion_smoothing.get());
+	const motion::settings settings = device->config->get_motion_settings();
 
 	if (settings.is_identity()) return;
 

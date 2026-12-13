@@ -460,6 +460,7 @@ target_sources(rpcs3_emu PRIVATE
     Io/pad_types.cpp
     Io/PadHandler.cpp
     Io/motion_processor.cpp
+    Io/game_motion_profiles.cpp
     Io/ps_move_data.cpp
     Io/rb3drums_config.cpp
     Io/RB3MidiDrums.cpp

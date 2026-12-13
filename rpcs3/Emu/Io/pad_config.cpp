@@ -104,6 +104,32 @@ std::string cfg_pad::make_button_string(const std::unordered_map<u32, std::strin
 	return get_button_string(combos);
 }
 
+motion::settings cfg_pad::get_motion_settings() const
+{
+	motion::settings settings{};
+	settings.offset = { motion_offset_x.get(), motion_offset_y.get(), motion_offset_z.get(), motion_offset_g.get() };
+	settings.sensitivity = {
+		static_cast<u32>(motion_sensitivity_x.get()), static_cast<u32>(motion_sensitivity_y.get()),
+		static_cast<u32>(motion_sensitivity_z.get()), static_cast<u32>(motion_sensitivity_g.get()) };
+	settings.gyro_deadzone = static_cast<u32>(motion_gyro_deadzone.get());
+	settings.smoothing = static_cast<u32>(motion_smoothing.get());
+	return settings;
+}
+
+void cfg_pad::set_motion_settings(const motion::settings& settings)
+{
+	motion_offset_x.set(settings.offset[0]);
+	motion_offset_y.set(settings.offset[1]);
+	motion_offset_z.set(settings.offset[2]);
+	motion_offset_g.set(settings.offset[3]);
+	motion_sensitivity_x.set(settings.sensitivity[0]);
+	motion_sensitivity_y.set(settings.sensitivity[1]);
+	motion_sensitivity_z.set(settings.sensitivity[2]);
+	motion_sensitivity_g.set(settings.sensitivity[3]);
+	motion_gyro_deadzone.set(settings.gyro_deadzone);
+	motion_smoothing.set(settings.smoothing);
+}
+
 u8 cfg_pad::get_motor_speed(VibrateMotor& motor, f32 multiplier) const
 {
 	// If motor is small, use either 0 or 255.

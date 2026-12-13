@@ -26,6 +26,8 @@
 #include "Emu/Io/interception.h"
 #include "Emu/Io/PadHandler.h"
 #include "Emu/Io/pad_config.h"
+#include "Emu/Io/game_motion_profiles.h"
+#include "Emu/system_utils.hpp"
 #include "Emu/System.h"
 #include "Emu/system_config.h"
 #include "Emu/RSX/Overlays/HomeMenu/overlay_home_menu.h"
@@ -83,6 +85,60 @@ pad_thread::~pad_thread()
 #ifdef HAVE_OPENXR
 	openxr::set_consumer(openxr::consumer::pad_thread, false);
 #endif
+}
+
+// Motion games (e.g. Folklore) get a per-game input config with tuned motion presets on their first boot.
+// Players whose motion tuning was already changed, and existing per-game configs, are left alone.
+static void create_game_motion_config(const std::string& title_id)
+{
+	if (title_id.empty() || !g_input_config_override.empty())
+	{
+		return;
+	}
+
+	const motion::game_profile* profile = motion::find_game_profile(title_id);
+	if (!profile)
+	{
+		return;
+	}
+
+	if (fs::is_file(rpcs3::utils::get_custom_input_config_path(title_id)))
+	{
+		return;
+	}
+
+	bool changed = false;
+
+	for (usz i = 0; i < g_cfg_input.player.size(); i++)
+	{
+		cfg_player* player = g_cfg_input.player[i];
+		const std::optional<motion::preset_id> preset = motion::preset_for_handler(*profile, player->handler.get());
+
+		if (!preset)
+		{
+			continue;
+		}
+
+		motion::settings settings = player->config.get_motion_settings();
+
+		if (const motion::preset* current = motion::find_matching_preset(settings); !current || current->id != motion::preset_id::default_tuning)
+		{
+			input_log.notice("%s: keeping the motion tuning of player %d", profile->name, i + 1);
+			continue;
+		}
+
+		motion::apply_preset(settings, motion::get_preset(*preset));
+		player->config.set_motion_settings(settings);
+		changed = true;
+
+		input_log.success("%s: applied motion preset %d to player %d (%s)", profile->name, static_cast<u32>(*preset), i + 1, player->handler.to_string());
+	}
+
+	if (changed)
+	{
+		g_cfg_input.save(title_id);
+		input_log.success("%s: created per-game input config for %s. Change it in the game's custom gamepad configuration.", profile->name, title_id);
+	}
 }
 
 void pad_thread::Init()
@@ -159,6 +215,8 @@ void pad_thread::Init()
 	{
 		input_log.notice("Reloaded empty pad config");
 	}
+
+	create_game_motion_config(pad::g_title_id);
 
 	input_log.trace("Using pad config:\n%s", g_cfg_input);
 

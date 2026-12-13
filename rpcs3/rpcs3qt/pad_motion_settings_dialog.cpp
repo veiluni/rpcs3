@@ -299,26 +299,14 @@ void pad_motion_settings_dialog::pause_input_thread()
 
 namespace
 {
-	struct motion_preset
+	// Combo box entries. Index 0 is "Custom"; the others match motion::presets in order.
+	const std::array<const char*, motion::presets.size() + 1> preset_names
 	{
-		const char* name;
-		std::array<u32, 4> sensitivity;
-		u32 gyro_deadzone;
-		u32 smoothing;
+		QT_TRANSLATE_NOOP("pad_motion_settings_dialog", "Custom"),
+		QT_TRANSLATE_NOOP("pad_motion_settings_dialog", "Default (no tuning)"),
+		QT_TRANSLATE_NOOP("pad_motion_settings_dialog", "Folklore - DualShock 3"),
+		QT_TRANSLATE_NOOP("pad_motion_settings_dialog", "Folklore - DualShock 4 / DualSense"),
 	};
-
-	// Index 0 is "Custom" and never applied. Presets keep the calibration offsets.
-	// The Folklore values are starting points; tune them while playing.
-	const std::array<motion_preset, 4> motion_presets
-	{{
-		{ QT_TRANSLATE_NOOP("pad_motion_settings_dialog", "Custom"), {}, 0, 0 },
-		{ QT_TRANSLATE_NOOP("pad_motion_settings_dialog", "Default (no tuning)"), { 100, 100, 100, 100 }, 0, 0 },
-		// The DS3 gyro drifts noticeably at rest; its accelerometer is clean enough for quick yanks.
-		{ QT_TRANSLATE_NOOP("pad_motion_settings_dialog", "Folklore - DualShock 3"), { 100, 100, 100, 100 }, 4, 0 },
-		// DS4/DualSense values are converted from a different IMU. A little smoothing hides its jitter
-		// without delaying the upward yank used to capture Folks.
-		{ QT_TRANSLATE_NOOP("pad_motion_settings_dialog", "Folklore - DualShock 4 / DualSense"), { 100, 100, 100, 100 }, 2, 10 },
-	}};
 
 	constexpr qint64 calibration_duration_ms = 1500;
 	constexpr u32 calibration_min_samples = 20;
@@ -375,9 +363,9 @@ void pad_motion_settings_dialog::setup_tuning_ui()
 	QGridLayout* grid = new QGridLayout(group);
 
 	m_presets = new QComboBox(group);
-	for (const motion_preset& preset : motion_presets)
+	for (const char* name : preset_names)
 	{
-		m_presets->addItem(tr(preset.name));
+		m_presets->addItem(tr(name));
 	}
 	m_presets->setToolTip(tr("Ready-made settings. They change sensitivity, gyro deadzone and smoothing, and keep your calibration."));
 
@@ -447,28 +435,19 @@ void pad_motion_settings_dialog::setup_tuning_ui()
 
 motion::settings pad_motion_settings_dialog::current_tuning() const
 {
-	const cfg_pad& pad = m_cfg->config;
-
-	motion::settings settings{};
-	for (usz i = 0; i < settings.offset.size(); i++)
-	{
-		settings.offset[i] = m_offset_cfg[i]->get();
-		settings.sensitivity[i] = static_cast<u32>(m_sensitivity_cfg[i]->get());
-	}
-	settings.gyro_deadzone = static_cast<u32>(pad.motion_gyro_deadzone.get());
-	settings.smoothing = static_cast<u32>(pad.motion_smoothing.get());
-	return settings;
+	return m_cfg->config.get_motion_settings();
 }
 
 void pad_motion_settings_dialog::apply_preset(int index)
 {
-	if (index <= 0 || index >= static_cast<int>(motion_presets.size()))
+	if (index <= 0 || index > static_cast<int>(motion::presets.size()))
 	{
 		return; // "Custom" keeps the current values
 	}
 
-	const motion_preset& preset = motion_presets[index];
+	const motion::preset& preset = motion::presets[index - 1];
 
+	// Set the spin boxes; their handlers store the values in the config
 	for (usz i = 0; i < m_sensitivities.size(); i++)
 	{
 		m_sensitivities[i]->setValue(static_cast<int>(preset.sensitivity[i]));
@@ -486,28 +465,15 @@ void pad_motion_settings_dialog::update_preset_selection()
 		return; // Still building the UI
 	}
 
-	int match = 0;
+	int index = 0;
 
-	for (usz p = 1; p < motion_presets.size(); p++)
+	if (const motion::preset* match = motion::find_matching_preset(current_tuning()))
 	{
-		const motion_preset& preset = motion_presets[p];
-		bool equal = preset.gyro_deadzone == static_cast<u32>(m_gyro_deadzone->value()) &&
-			preset.smoothing == static_cast<u32>(m_smoothing->value());
-
-		for (usz i = 0; equal && i < m_sensitivities.size(); i++)
-		{
-			equal = preset.sensitivity[i] == static_cast<u32>(m_sensitivities[i]->value());
-		}
-
-		if (equal)
-		{
-			match = static_cast<int>(p);
-			break;
-		}
+		index = static_cast<int>(match - motion::presets.data()) + 1;
 	}
 
 	const QSignalBlocker blocker(m_presets);
-	m_presets->setCurrentIndex(match);
+	m_presets->setCurrentIndex(index);
 }
 
 void pad_motion_settings_dialog::start_calibration()

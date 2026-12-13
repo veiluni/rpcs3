@@ -1,6 +1,7 @@
 #include <gtest/gtest.h>
 
 #include "Emu/Io/motion_processor.h"
+#include "Emu/Io/game_motion_profiles.h"
 
 namespace motion
 {
@@ -97,5 +98,59 @@ namespace motion
 		const sensor_values ds4_out = ds4_proc.process(ds4_peak, ds4_cfg);
 
 		EXPECT_NEAR(static_cast<int>(ds3_out[1]), static_cast<int>(ds4_out[1]), 20);
+	}
+}
+
+namespace motion
+{
+	TEST(MotionPresets, ApplyKeepsOffsetsAndIsRecognized)
+	{
+		settings cfg{};
+		cfg.offset = { -8, 8, 6, 3 };
+
+		ASSERT_NE(find_matching_preset(cfg), nullptr);
+		EXPECT_EQ(find_matching_preset(cfg)->id, preset_id::default_tuning);
+
+		apply_preset(cfg, get_preset(preset_id::folklore_ds3));
+		EXPECT_EQ(cfg.offset, (std::array<s32, sensor_count>{ -8, 8, 6, 3 }));
+		ASSERT_NE(find_matching_preset(cfg), nullptr);
+		EXPECT_EQ(find_matching_preset(cfg)->id, preset_id::folklore_ds3);
+
+		cfg.smoothing = 37;
+		EXPECT_EQ(find_matching_preset(cfg), nullptr);
+	}
+
+	TEST(MotionPresets, PresetsAreDistinct)
+	{
+		for (usz a = 0; a < presets.size(); a++)
+		{
+			settings cfg{};
+			apply_preset(cfg, presets[a]);
+			EXPECT_EQ(find_matching_preset(cfg), &presets[a]);
+		}
+	}
+
+	TEST(GameMotionProfiles, FindsFolkloreInAllRegions)
+	{
+		for (const std::string_view serial : { "BCUS98147", "BCES00050", "BCJS30009", "NPUA70001" })
+		{
+			const game_profile* profile = find_game_profile(serial);
+			ASSERT_NE(profile, nullptr) << serial;
+			EXPECT_EQ(profile->name, "Folklore");
+		}
+
+		EXPECT_EQ(find_game_profile("BCUS98114"), nullptr); // Not Folklore
+		EXPECT_EQ(find_game_profile(""), nullptr);
+	}
+
+	TEST(GameMotionProfiles, PicksPresetByController)
+	{
+		const game_profile* profile = find_game_profile("BCES00050");
+		ASSERT_NE(profile, nullptr);
+
+		EXPECT_EQ(preset_for_handler(*profile, pad_handler::ds3), preset_id::folklore_ds3);
+		EXPECT_EQ(preset_for_handler(*profile, pad_handler::ds4), preset_id::folklore_ds4);
+		EXPECT_EQ(preset_for_handler(*profile, pad_handler::dualsense), preset_id::folklore_ds4);
+		EXPECT_EQ(preset_for_handler(*profile, pad_handler::keyboard), std::nullopt);
 	}
 }
