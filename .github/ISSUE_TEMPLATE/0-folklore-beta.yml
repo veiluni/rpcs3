@@ -1,0 +1,109 @@
+name: Folklore beta report
+description: Report how the Folklore beta played, especially motion captures
+title: "[Beta] "
+labels: ["folklore-beta"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thanks for testing! Please file one report per problem, or one report per play session if everything went fine.
+        This is a fork. Please don't send these reports to the main RPCS3 project.
+  - type: input
+    id: build
+    attributes:
+      label: Beta version
+      description: The release you downloaded, e.g. folklore-beta-1
+    validations:
+      required: true
+  - type: dropdown
+    id: game
+    attributes:
+      label: Game version
+      options:
+        - BCUS98147 (US)
+        - BCES00050 (EU)
+        - BCJS30009 (JP)
+        - Demo
+        - Other
+    validations:
+      required: true
+  - type: dropdown
+    id: controller
+    attributes:
+      label: Controller and connection
+      options:
+        - DualShock 4 - USB
+        - DualShock 4 - Bluetooth
+        - DualSense - USB
+        - DualSense - Bluetooth
+        - DualShock 3 - USB (DsHidMini SXS)
+        - DualShock 3 - Bluetooth (DsHidMini SXS)
+        - Other
+    validations:
+      required: true
+  - type: dropdown
+    id: motion-settings
+    attributes:
+      label: Motion settings used
+      options:
+        - Automatic (didn't touch anything)
+        - Calibrated only
+        - Picked a different preset
+        - Changed sensitivity / deadzone / smoothing (describe below)
+    validations:
+      required: true
+  - type: dropdown
+    id: capture-reliability
+    attributes:
+      label: How often did an upward yank capture a Folk?
+      options:
+        - Every time
+        - Most of the time
+        - About half the time
+        - Rarely
+        - Never
+        - Didn't get to a capture
+    validations:
+      required: true
+  - type: dropdown
+    id: yank-strength
+    attributes:
+      label: How hard did you have to yank?
+      options:
+        - Too light (it triggered too easily)
+        - About right
+        - Too hard
+        - Didn't get to a capture
+    validations:
+      required: true
+  - type: dropdown
+    id: false-triggers
+    attributes:
+      label: Did captures ever trigger without a yank?
+      options:
+        - "No"
+        - Once or twice
+        - Often
+    validations:
+      required: true
+  - type: textarea
+    id: what-happened
+    attributes:
+      label: What happened?
+      description: What you did, what you expected, and what happened instead. Include where you were in the game, and any setting changes.
+    validations:
+      required: true
+  - type: input
+    id: system
+    attributes:
+      label: System
+      description: Windows version, CPU, GPU, e.g. "Windows 11 24H2, Ryzen 5 5600, RTX 3060"
+    validations:
+      required: true
+  - type: textarea
+    id: log
+    attributes:
+      label: Log file
+      description: Drag in RPCS3.log.gz from the emulator folder. Close the emulator first so the log is complete.
+    validations:
+      required: true

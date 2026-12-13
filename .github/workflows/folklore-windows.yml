@@ -7,6 +7,8 @@ defaults:
   run:
     shell: bash
 
+# Pushing a tag named folklore-beta-N also publishes a GitHub pre-release with the
+# emulator package and the tester readme (.github/folklore/beta-readme.md).
 on:
   push:
   workflow_dispatch:
@@ -143,3 +145,59 @@ jobs:
         with:
           path: ${{ env.DEPS_CACHE_DIR }}
           key: ${{ steps.restore-dependencies-cache.outputs.cache-primary-key }}
+
+  Release:
+    name: Publish beta pre-release
+    needs: Windows
+    if: startsWith(github.ref, 'refs/tags/folklore-beta-')
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@main
+        with:
+          fetch-depth: 0
+
+      - name: Download Windows package
+        uses: actions/download-artifact@main
+        with:
+          name: Folklore emulator for Windows 11 (x64)
+          path: package
+
+      - name: Prepare release files
+        env:
+          TAG: ${{ github.ref_name }}
+          REPO: ${{ github.repository }}
+        run: |
+          mkdir release
+          pkg=$(ls package/*.7z)
+          name="folklore-emulator-${TAG}-win64.7z"
+          cp "$pkg" "release/$name"
+          (cd release && sha256sum "$name" > "$name.sha256")
+
+          prev=$(git tag --list 'folklore-beta-*' --sort=-creatordate | grep -vx "$TAG" | head -n1 || true)
+          sed "s|{{REPO}}|$REPO|g" .github/folklore/beta-readme.md > notes.md
+          {
+            echo
+            echo "### Changes in this build"
+            if [ -n "$prev" ]; then
+              git log --no-merges --format='- %s' "$prev..$TAG"
+            else
+              git log --no-merges --format='- %s' "origin/master..$TAG"
+            fi
+            echo
+            echo "SHA-256 of \`$name\`: \`$(cut -d' ' -f1 "release/$name.sha256")\`"
+          } >> notes.md
+
+      - name: Create pre-release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ github.ref_name }}
+        run: |
+          gh release create "$TAG" release/* \
+            --repo "${{ github.repository }}" \
+            --prerelease \
+            --verify-tag \
+            --title "Folklore emulator ${TAG#folklore-}" \
+            --notes-file notes.md
