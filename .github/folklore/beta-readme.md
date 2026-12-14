@@ -11,11 +11,15 @@ This is a test build of an RPCS3 fork that tunes Sixaxis motion controls for **F
   - **DualShock 3:** needs the [DsHidMini](https://docs.nefarius.at/projects/DsHidMini/) driver set to **SXS** mode. If the driver is missing or set wrong, the gamepad settings window says what's wrong.
 
 ### Setup
-1. Download the `.7z` file below and extract it to a folder of its own. Windows 11 can open `.7z` files directly. On Windows 10, use 7-Zip.
-2. Run `rpcs3.exe`, install the firmware, then add your Folklore dump.
-3. Connect your controller and pick it in **Configuration → Gamepads**.
-4. Start Folklore. On first boot, the Folklore motion settings for your controller are applied automatically.
-5. Optional: in **Gamepads → Motion Controls**, lay the controller flat and click **Calibrate**. You can also try the **Folklore** presets or adjust sensitivity there. If you change these settings, please say so in your report.
+1. Install the **Microsoft Visual C++ Redistributable (x64)**: https://aka.ms/vc14/vc_redist.x64.exe. Without it, the emulator won't start and Windows shows a "VCRUNTIME140.dll was not found" error. If a newer version is already installed, the installer says so and you can close it.
+2. Download the `.7z` file below and extract it to a folder of its own. Windows 11 can open `.7z` files directly. On Windows 10, use 7-Zip.
+3. Run `rpcs3.exe`, install the firmware, then add your Folklore dump.
+4. Connect your controller and pick it in **Configuration → Gamepads**.
+5. Start Folklore. On first boot, the Folklore motion settings for your controller are applied automatically.
+6. Optional: in **Gamepads → Motion Controls**, lay the controller flat and click **Calibrate**. You can also try the **Folklore** presets or adjust sensitivity there. If you change these settings, please say so in your report.
+
+### If your antivirus flags rpcs3.exe
+Some antivirus programs flag `rpcs3.exe` with a generic warning, for example ClamAV's `Win.Malware.Razy`. This is a false alarm. The official RPCS3 release, built by the RPCS3 project from the same code this fork starts from, gets the same detection. RPCS3 is a large program without a paid code-signing certificate, which pattern-based scanners often distrust. You can check that your download wasn't tampered with by comparing its SHA-256 with the one listed below. If your antivirus quarantines the file, restore it and add the emulator folder as an exception. Only do that for a file downloaded from this release page.
 
 ### Playing with a keyboard
 Keyboards have no motion sensors, so this build has keys that send the motion a controller would. Hold a key to keep doing that motion. Hold longer if the game runs slowly.
