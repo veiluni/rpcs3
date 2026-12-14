@@ -18,8 +18,14 @@ This is a test build of an RPCS3 fork that tunes Sixaxis motion controls for **F
 5. Start Folklore. On first boot, the Folklore motion settings for your controller are applied automatically.
 6. Optional: in **Gamepads → Motion Controls**, lay the controller flat and click **Calibrate**. You can also try the **Folklore** presets or adjust sensitivity there. If you change these settings, please say so in your report.
 
-### If your antivirus flags rpcs3.exe
-Some antivirus programs flag `rpcs3.exe` with a generic warning, for example ClamAV's `Win.Malware.Razy`. This is a false alarm. The official RPCS3 release, built by the RPCS3 project from the same code this fork starts from, gets the same detection. RPCS3 is a large program without a paid code-signing certificate, which pattern-based scanners often distrust. You can check that your download wasn't tampered with by comparing its SHA-256 with the one listed below. If your antivirus quarantines the file, restore it and add the emulator folder as an exception. Only do that for a file downloaded from this release page.
+### Antivirus warnings
+Some antivirus programs raise false alarms about the emulator and about the files it creates from your game. None of these files can run on Windows by themselves.
+
+- **`rpcs3.exe`:** some scanners flag it with a generic warning, for example ClamAV's `Win.Malware.Razy`. The official RPCS3 release, built by the RPCS3 project from the same code this fork starts from, gets the same detection. RPCS3 is a large program without a paid code-signing certificate, which pattern-based scanners often distrust. Check that your download wasn't tampered with by comparing its SHA-256 with the one listed below.
+- **The `cache` folder:** the first time you start Folklore (the "Compiling PPU Modules" bar), the emulator translates the game's PS3 code into PC code and saves it as `.obj` files in `cache`, so later boots are faster. Scanners sometimes distrust newly created program code like this. If those files are deleted, the emulator just rebuilds them on the next boot.
+- **The game's own files, such as its music:** Folklore keeps its music in `.SGB_` sound files. At least one of them, `BGM_200.SGB_`, happens to start with the same first bytes as a Windows shortcut file. It isn't one: it's music, and nothing on a PC can run it. A scanner that only looks at the first few bytes may still warn about it. This applies to your own copy of the game, wherever you keep it.
+
+If your antivirus quarantines any of these files, restore them and add the emulator folder (and the folder with your game) as an exception. Only do that for an emulator downloaded from this release page and a game dumped from your own disc.
 
 ### Playing with a keyboard
 Keyboards have no motion sensors, so this build has keys that send the motion a controller would. Hold a key to keep doing that motion. Hold longer if the game runs slowly.
